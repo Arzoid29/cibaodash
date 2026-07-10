@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Salas VIP — Ejercicio D&A</title>
+<style>
+:root{
+  --bg:#0f1522; --card:#182238; --card2:#1d2a45; --txt:#e8edf7; --mut:#8fa0bf;
+  --blue:#3d8bfd; --green:#2ecc8f; --orange:#f5a623; --red:#ff5d6c; --amber:#ffd166;
+  --c-plus:#2ecc8f; --c-pref:#3d8bfd; --c-c3:#f5a623; --c-c2:#e8793a; --c-c1:#ff5d6c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding:18px 22px}
+h1{font-size:22px;font-weight:700}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+select{background:var(--card2);color:var(--txt);border:1px solid #2c3d63;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid #223154}
+.kpi .lbl{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+.kpi .val{font-size:24px;font-weight:700;margin-top:4px}
+.kpi .det{color:var(--mut);font-size:11.5px;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.card{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid #223154}
+.card h3{font-size:13.5px;font-weight:600;margin-bottom:4px}
+.card .note{color:var(--mut);font-size:11.5px;margin-bottom:8px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}
+@media(max-width:1000px){.s8,.s6,.s4{grid-column:span 12}}
+svg text{font-family:inherit}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:6px}
+.legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.tip{position:fixed;pointer-events:none;background:#0a0f1a;border:1px solid #2c3d63;border-radius:8px;padding:8px 11px;font-size:12px;display:none;z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.badge{display:inline-block;background:#12314f;color:#7cc4ff;border-radius:6px;padding:2px 8px;font-size:11px;margin-left:8px}
+footer{color:var(--mut);font-size:11px;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛫 Beneficio Salas VIP — Análisis de Costo <span class="badge">Ejercicio D&A</span></h1>
+    <div class="sub">Institución financiera · ene 2022 – abr 2024 · elaborado a partir de la hoja «Data» (108,642 registros cliente-mes)</div>
+  </div>
+  <div class="filters">
+    <select id="fAno"><option value="all">Año: Todos</option><option>2022</option><option>2023</option><option>2024</option></select>
+    <select id="fPerfil">
+      <option value="all">Perfil: Todos</option>
+      <option value="PLUS">PLUS</option>
+      <option value="PREFERENCIAL">PREFERENCIAL</option>
+      <option value="PERSONA CLUSTER 3">CLUSTER 3</option>
+      <option value="PERSONA CLUSTER 2">CLUSTER 2</option>
+      <option value="PERSONA CLUSTER 1">CLUSTER 1</option>
+    </select>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="lbl">Costo total</div><div class="val" id="kCosto">–</div><div class="det" id="kCostoDet"></div></div>
+  <div class="kpi"><div class="lbl">Entradas a salas VIP</div><div class="val" id="kEnt">–</div></div>
+  <div class="kpi"><div class="lbl">Clientes únicos</div><div class="val" id="kCli">–</div></div>
+  <div class="kpi"><div class="lbl">Costo prom. / entrada</div><div class="val" id="kCpe">–</div></div>
+  <div class="kpi"><div class="lbl">Utilidad financiera</div><div class="val" id="kUtil">–</div><div class="det">generada por estos clientes</div></div>
+  <div class="kpi"><div class="lbl">Costo vs utilidad</div><div class="val" id="kRatio">–</div><div class="det">el beneficio cuesta esto de lo que generan</div></div>
+</div>
+
+<div class="grid">
+  <div class="card s8">
+    <h3>Evolución mensual del costo (millones RD$)</h3>
+    <div class="note">El costo mensual se triplicó entre 2022 y 2023-2024</div>
+    <svg id="chLine" width="100%" height="240"></svg>
+  </div>
+  <div class="card s4">
+    <h3>Costo por perfil</h3>
+    <div class="note">PREFERENCIAL + CLUSTER 3 ≈ 60% del costo</div>
+    <svg id="chPerfil" width="100%" height="240"></svg>
+  </div>
+
+  <div class="card s4">
+    <h3>Entradas por cliente en el mes</h3>
+    <div class="note">59% usa 1 entrada · máx. observado: 39</div>
+    <svg id="chDist" width="100%" height="220"></svg>
+  </div>
+  <div class="card s4">
+    <h3>Tarifas por entrada (costos diferenciados)</h3>
+    <div class="note">8 tarifas cubren el 91% — NO todas las entradas cuestan igual</div>
+    <svg id="chTarifas" width="100%" height="220"></svg>
+  </div>
+  <div class="card s4">
+    <h3>Concentración del costo (Pareto)</h3>
+    <div class="note">Top 10% de clientes = 45% del costo · Top 20% = 62%</div>
+    <svg id="chPareto" width="100%" height="220"></svg>
+  </div>
+
+  <div class="card s12">
+    <h3>Escenarios para reducir el costo 50%</h3>
+    <div class="note">Meta: ahorrar RD$ 114.3M — el escenario C la cumple protegiendo a los clientes de mayor valor</div>
+    <svg id="chEsc" width="100%" height="190"></svg>
+  </div>
+</div>
+
+<footer>Dashboard generado con Python + HTML — sustituto interactivo del tablero Power BI · Los filtros de Año y Perfil recalculan KPIs y gráficos</footer>
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = {"mensual": [[2022, 1, "PERSONA CLUSTER 1", 388053.66, 303, 82660434.29, 206], [2022, 1, "PERSONA CLUSTER 2", 228332.98, 181, 41775971.96, 118], [2022, 1, "PERSONA CLUSTER 3", 588058.84, 475, 111106849.26, 307], [2022, 1, "PLUS", 543283.68, 416, 93013870.38, 266], [2022, 1, "PREFERENCIAL", 876153.0, 703, 153110531.69, 442], [2022, 2, "PERSONA CLUSTER 1", 457579.22, 358, 113339027.67, 234], [2022, 2, "PERSONA CLUSTER 2", 300496.64, 248, 51794977.25, 155], [2022, 2, "PERSONA CLUSTER 3", 837732.84, 668, 159691222.13, 440], [2022, 2, "PLUS", 864994.24, 716, 138805681.9, 401], [2022, 2, "PREFERENCIAL", 1211716.84, 993, 207605054.03, 601], [2022, 3, "PERSONA CLUSTER 1", 700929.84, 545, 119496472.5, 344], [2022, 3, "PERSONA CLUSTER 2", 400257.12, 328, 74239083.4, 203], [2022, 3, "PERSONA CLUSTER 3", 1208310.56, 998, 208918302.82, 622], [2022, 3, "PLUS", 1084871.66, 910, 178622819.69, 501], [2022, 3, "PREFERENCIAL", 1764216.2, 1481, 281604993.43, 836], [2022, 4, "PERSONA CLUSTER 1", 662641.12, 516, 119198300.53, 314], [2022, 4, "PERSONA CLUSTER 2", 408962.54, 329, 67370527.81, 205], [2022, 4, "PERSONA CLUSTER 3", 1405921.92, 1152, 232045793.64, 713], [2022, 4, "PLUS", 1232799.32, 1023, 177631886.77, 524], [2022, 4, "PREFERENCIAL", 1930104.64, 1601, 314589968.0, 932], [2022, 5, "PERSONA CLUSTER 1", 831927.16, 664, 142878563.46, 394], [2022, 5, "PERSONA CLUSTER 2", 477329.94, 384, 83686372.86, 225], [2022, 5, "PERSONA CLUSTER 3", 1482849.66, 1191, 228933776.14, 743], [2022, 5, "PLUS", 1262994.56, 1072, 192757217.6, 542], [2022, 5, "PREFERENCIAL", 1910652.76, 1584, 289178796.84, 918], [2022, 6, "PERSONA CLUSTER 1", 609775.58, 487, 114523767.13, 301], [2022, 6, "PERSONA CLUSTER 2", 411956.52, 327, 71158157.45, 189], [2022, 6, "PERSONA CLUSTER 3", 1202086.38, 971, 183055144.05, 620], [2022, 6, "PLUS", 961712.38, 795, 151025242.63, 428], [2022, 6, "PREFERENCIAL", 1526517.5, 1244, 238366293.95, 752], [2022, 7, "PERSONA CLUSTER 1", 849352.88, 687, 130569733.38, 406], [2022, 7, "PERSONA CLUSTER 2", 496642.32, 419, 87199670.8, 251], [2022, 7, "PERSONA CLUSTER 3", 1612350.3, 1352, 229460965.94, 793], [2022, 7, "PLUS", 1243141.54, 1030, 186484891.96, 538], [2022, 7, "PREFERENCIAL", 2009841.6, 1674, 320636420.43, 977], [2022, 8, "PERSONA CLUSTER 1", 919945.46, 741, 159425603.15, 445], [2022, 8, "PERSONA CLUSTER 2", 666073.44, 525, 103617029.59, 339], [2022, 8, "PERSONA CLUSTER 3", 2091711.98, 1721, 283566864.06, 1023], [2022, 8, "PLUS", 1477556.1, 1254, 221877275.77, 618], [2022, 8, "PREFERENCIAL", 2426590.1, 2034, 355041475.13, 1159], [2022, 9, "PERSONA CLUSTER 1", 530866.94, 411, 88684835.49, 240], [2022, 9, "PERSONA CLUSTER 2", 422503.34, 330, 50768158.46, 200], [2022, 9, "PERSONA CLUSTER 3", 1272152.58, 1032, 160218742.04, 608], [2022, 9, "PLUS", 1017588.64, 846, 117880544.9, 402], [2022, 9, "PREFERENCIAL", 1402543.54, 1152, 187186395.42, 648], [2022, 10, "PERSONA CLUSTER 1", 520880.6, 418, 67196369.99, 211], [2022, 10, "PERSONA CLUSTER 2", 344693.34, 276, 39533430.01, 147], [2022, 10, "PERSONA CLUSTER 3", 961310.62, 776, 108929215.07, 423], [2022, 10, "PLUS", 827231.28, 679, 84785509.2, 316], [2022, 10, "PREFERENCIAL", 1058543.98, 860, 131121741.74, 450], [2022, 11, "PERSONA CLUSTER 1", 484353.3, 389, 64547309.2, 198], [2022, 11, "PERSONA CLUSTER 2", 355123.6, 287, 36837574.23, 150], [2022, 11, "PERSONA CLUSTER 3", 1131214.18, 922, 113101312.64, 475], [2022, 11, "PLUS", 808371.5, 662, 85283699.61, 292], [2022, 11, "PREFERENCIAL", 1171446.6, 958, 129104533.3, 483], [2022, 12, "PERSONA CLUSTER 1", 482472.22, 375, 62171034.34, 193], [2022, 12, "PERSONA CLUSTER 2", 343834.02, 279, 40118831.23, 142], [2022, 12, "PERSONA CLUSTER 3", 1085161.82, 901, 106695979.04, 489], [2022, 12, "PLUS", 709854.74, 579, 67987193.05, 279], [2022, 12, "PREFERENCIAL", 1168450.14, 981, 136601665.12, 460], [2023, 1, "PERSONA CLUSTER 1", 479028.74, 381, 68031183.14, 197], [2023, 1, "PERSONA CLUSTER 2", 317563.38, 258, 45807056.88, 137], [2023, 1, "PERSONA CLUSTER 3", 934235.22, 786, 129458177.03, 422], [2023, 1, "PLUS", 730237.24, 610, 85994916.14, 277], [2023, 1, "PREFERENCIAL", 1008917.32, 861, 163030844.43, 426], [2023, 2, "PERSONA CLUSTER 1", 843751.8, 671, 149500952.01, 422], [2023, 2, "PERSONA CLUSTER 2", 567047.04, 460, 88475642.53, 290], [2023, 2, "PERSONA CLUSTER 3", 1888479.7, 1537, 282821967.64, 962], [2023, 2, "PLUS", 1362820.14, 1121, 209156497.33, 597], [2023, 2, "PREFERENCIAL", 2319597.94, 1923, 351696978.78, 1110], [2023, 3, "PERSONA CLUSTER 1", 1043198.98, 835, 165368556.82, 513], [2023, 3, "PERSONA CLUSTER 2", 898526.94, 726, 134444052.47, 427], [2023, 3, "PERSONA CLUSTER 3", 2924336.64, 2397, 402041188.56, 1408], [2023, 3, "PLUS", 2155576.32, 1817, 323595065.92, 877], [2023, 3, "PREFERENCIAL", 3347484.16, 2790, 507482458.89, 1508], [2023, 4, "PERSONA CLUSTER 1", 1079492.54, 867, 184830157.2, 521], [2023, 4, "PERSONA CLUSTER 2", 911111.7, 733, 134437237.06, 448], [2023, 4, "PERSONA CLUSTER 3", 2852776.24, 2336, 420718622.47, 1472], [2023, 4, "PLUS", 1980666.88, 1652, 295774495.56, 826], [2023, 4, "PREFERENCIAL", 3142532.62, 2573, 496691500.88, 1503], [2023, 5, "PERSONA CLUSTER 1", 1219124.6, 984, 188932736.46, 604], [2023, 5, "PERSONA CLUSTER 2", 922390.12, 753, 132195851.33, 458], [2023, 5, "PERSONA CLUSTER 3", 3119016.64, 2570, 444414604.63, 1591], [2023, 5, "PLUS", 2136847.36, 1824, 288880895.02, 872], [2023, 5, "PREFERENCIAL", 3310937.02, 2786, 500242449.77, 1557], [2023, 6, "PERSONA CLUSTER 1", 1348860.84, 1073, 198688900.12, 662], [2023, 6, "PERSONA CLUSTER 2", 1018044.34, 831, 141770180.33, 529], [2023, 6, "PERSONA CLUSTER 3", 3005095.98, 2501, 407622803.79, 1474], [2023, 6, "PLUS", 1661333.4, 1410, 214641896.16, 681], [2023, 6, "PREFERENCIAL", 3167250.78, 2681, 474419824.84, 1503], [2023, 7, "PERSONA CLUSTER 1", 1449161.96, 1140, 225228956.02, 731], [2023, 7, "PERSONA CLUSTER 2", 1205785.92, 989, 182583953.67, 626], [2023, 7, "PERSONA CLUSTER 3", 3126855.3, 2578, 412548816.89, 1574], [2023, 7, "PLUS", 1697968.58, 1398, 241049043.76, 693], [2023, 7, "PREFERENCIAL", 3359707.46, 2771, 480391034.73, 1608], [2023, 8, "PERSONA CLUSTER 1", 1803252.02, 1417, 253013958.53, 865], [2023, 8, "PERSONA CLUSTER 2", 1554819.26, 1233, 203301808.11, 765], [2023, 8, "PERSONA CLUSTER 3", 3737017.14, 2996, 479433119.78, 1863], [2023, 8, "PLUS", 1774195.72, 1476, 236854640.86, 744], [2023, 8, "PREFERENCIAL", 3805708.8, 3129, 520709290.82, 1767], [2023, 9, "PERSONA CLUSTER 1", 1664101.7, 1335, 229724979.31, 801], [2023, 9, "PERSONA CLUSTER 2", 1481056.0, 1177, 187377367.46, 729], [2023, 9, "PERSONA CLUSTER 3", 3821340.86, 3094, 445120161.45, 1927], [2023, 9, "PLUS", 1830687.02, 1534, 234968481.49, 729], [2023, 9, "PREFERENCIAL", 3631140.98, 3018, 502643036.55, 1722], [2023, 10, "PERSONA CLUSTER 1", 2013069.32, 1586, 275401127.18, 972], [2023, 10, "PERSONA CLUSTER 2", 1593415.5, 1277, 196137951.78, 803], [2023, 10, "PERSONA CLUSTER 3", 4088465.38, 3291, 478902000.72, 2069], [2023, 10, "PLUS", 1926150.28, 1596, 237397296.73, 774], [2023, 10, "PREFERENCIAL", 3996911.22, 3308, 530816251.84, 1860], [2023, 11, "PERSONA CLUSTER 1", 1719013.86, 1342, 228620834.98, 824], [2023, 11, "PERSONA CLUSTER 2", 1537148.64, 1209, 185825147.9, 763], [2023, 11, "PERSONA CLUSTER 3", 3820012.2, 3057, 441297512.39, 1940], [2023, 11, "PLUS", 1584783.86, 1298, 190705066.05, 685], [2023, 11, "PREFERENCIAL", 3511029.62, 2909, 488138742.17, 1652], [2023, 12, "PERSONA CLUSTER 1", 1405983.92, 1137, 195792356.43, 694], [2023, 12, "PERSONA CLUSTER 2", 994229.52, 801, 126636517.29, 504], [2023, 12, "PERSONA CLUSTER 3", 3225274.72, 2618, 371008337.64, 1697], [2023, 12, "PLUS", 2050343.1, 1698, 292803940.19, 911], [2023, 12, "PREFERENCIAL", 3610130.42, 3013, 498748803.56, 1774], [2024, 1, "PERSONA CLUSTER 1", 1377370.92, 1123, 76735169.95, 665], [2024, 1, "PERSONA CLUSTER 2", 856296.88, 700, 50226335.14, 457], [2024, 1, "PERSONA CLUSTER 3", 2445823.74, 2041, 122950173.11, 1311], [2024, 1, "PLUS", 1754377.42, 1483, 99429275.72, 769], [2024, 1, "PREFERENCIAL", 3231940.96, 2732, 186526343.26, 1583], [2024, 2, "PERSONA CLUSTER 1", 1418223.96, 1144, 78892481.02, 687], [2024, 2, "PERSONA CLUSTER 2", 986357.38, 777, 54589963.01, 487], [2024, 2, "PERSONA CLUSTER 3", 3175302.72, 2564, 162069795.36, 1641], [2024, 2, "PLUS", 2038987.8, 1710, 107273558.67, 881], [2024, 2, "PREFERENCIAL", 3454993.4, 2838, 194217634.94, 1699], [2024, 3, "PERSONA CLUSTER 1", 1486411.56, 1211, 84727556.37, 688], [2024, 3, "PERSONA CLUSTER 2", 996707.66, 773, 55768173.61, 512], [2024, 3, "PERSONA CLUSTER 3", 3387826.32, 2767, 168585460.77, 1729], [2024, 3, "PLUS", 2298480.74, 1945, 118005880.54, 980], [2024, 3, "PREFERENCIAL", 3612559.58, 2990, 207839568.39, 1785], [2024, 4, "PERSONA CLUSTER 1", 1687990.3, 1353, 93140673.44, 821], [2024, 4, "PERSONA CLUSTER 2", 1217911.88, 957, 65944522.7, 619], [2024, 4, "PERSONA CLUSTER 3", 3928122.84, 3223, 198800318.86, 2011], [2024, 4, "PLUS", 2405111.44, 2070, 128378286.65, 1029], [2024, 4, "PREFERENCIAL", 4385158.94, 3664, 243471810.8, 2117]], "uniq": {"all|all": 33961, "2022|all": 12982, "2023|all": 26044, "2024|all": 15403, "all|PERSONA CLUSTER 1": 5568, "all|PERSONA CLUSTER 2": 5082, "all|PERSONA CLUSTER 3": 13252, "all|PLUS": 4767, "all|PREFERENCIAL": 11528, "2022|PERSONA CLUSTER 1": 1931, "2022|PERSONA CLUSTER 2": 1434, "2022|PERSONA CLUSTER 3": 4184, "2022|PLUS": 2132, "2022|PREFERENCIAL": 4313, "2023|PERSONA CLUSTER 1": 4081, "2023|PERSONA CLUSTER 2": 3710, "2023|PERSONA CLUSTER 3": 9551, "2023|PLUS": 3289, "2023|PREFERENCIAL": 8149, "2024|PERSONA CLUSTER 1": 2087, "2024|PERSONA CLUSTER 2": 1614, "2024|PERSONA CLUSTER 3": 4946, "2024|PLUS": 2252, "2024|PREFERENCIAL": 4951}, "distrib": [[2022, "PERSONA CLUSTER 1", 1, 2081], [2022, "PERSONA CLUSTER 1", 2, 911], [2022, "PERSONA CLUSTER 1", 3, 247], [2022, "PERSONA CLUSTER 1", 4, 131], [2022, "PERSONA CLUSTER 1", 5, 43], [2022, "PERSONA CLUSTER 1", 6, 38], [2022, "PERSONA CLUSTER 1", 7, 17], [2022, "PERSONA CLUSTER 1", 8, 18], [2022, "PERSONA CLUSTER 2", 1, 1372], [2022, "PERSONA CLUSTER 2", 2, 621], [2022, "PERSONA CLUSTER 2", 3, 188], [2022, "PERSONA CLUSTER 2", 4, 80], [2022, "PERSONA CLUSTER 2", 5, 18], [2022, "PERSONA CLUSTER 2", 6, 18], [2022, "PERSONA CLUSTER 2", 7, 13], [2022, "PERSONA CLUSTER 2", 8, 14], [2022, "PERSONA CLUSTER 3", 1, 4272], [2022, "PERSONA CLUSTER 3", 2, 1937], [2022, "PERSONA CLUSTER 3", 3, 605], [2022, "PERSONA CLUSTER 3", 4, 238], [2022, "PERSONA CLUSTER 3", 5, 91], [2022, "PERSONA CLUSTER 3", 6, 62], [2022, "PERSONA CLUSTER 3", 7, 21], [2022, "PERSONA CLUSTER 3", 8, 30], [2022, "PLUS", 1, 2562], [2022, "PLUS", 2, 1470], [2022, "PLUS", 3, 498], [2022, "PLUS", 4, 290], [2022, "PLUS", 5, 109], [2022, "PLUS", 6, 81], [2022, "PLUS", 7, 43], [2022, "PLUS", 8, 54], [2022, "PREFERENCIAL", 1, 4904], [2022, "PREFERENCIAL", 2, 2368], [2022, "PREFERENCIAL", 3, 716], [2022, "PREFERENCIAL", 4, 343], [2022, "PREFERENCIAL", 5, 130], [2022, "PREFERENCIAL", 6, 93], [2022, "PREFERENCIAL", 7, 48], [2022, "PREFERENCIAL", 8, 56], [2023, "PERSONA CLUSTER 1", 1, 4871], [2023, "PERSONA CLUSTER 1", 2, 1922], [2023, "PERSONA CLUSTER 1", 3, 544], [2023, "PERSONA CLUSTER 1", 4, 267], [2023, "PERSONA CLUSTER 1", 5, 88], [2023, "PERSONA CLUSTER 1", 6, 59], [2023, "PERSONA CLUSTER 1", 7, 18], [2023, "PERSONA CLUSTER 1", 8, 37], [2023, "PERSONA CLUSTER 2", 1, 4050], [2023, "PERSONA CLUSTER 2", 2, 1632], [2023, "PERSONA CLUSTER 2", 3, 455], [2023, "PERSONA CLUSTER 2", 4, 176], [2023, "PERSONA CLUSTER 2", 5, 75], [2023, "PERSONA CLUSTER 2", 6, 38], [2023, "PERSONA CLUSTER 2", 7, 19], [2023, "PERSONA CLUSTER 2", 8, 34], [2023, "PERSONA CLUSTER 3", 1, 11564], [2023, "PERSONA CLUSTER 3", 2, 4469], [2023, "PERSONA CLUSTER 3", 3, 1324], [2023, "PERSONA CLUSTER 3", 4, 557], [2023, "PERSONA CLUSTER 3", 5, 205], [2023, "PERSONA CLUSTER 3", 6, 138], [2023, "PERSONA CLUSTER 3", 7, 53], [2023, "PERSONA CLUSTER 3", 8, 89], [2023, "PLUS", 1, 4228], [2023, "PLUS", 2, 2471], [2023, "PLUS", 3, 915], [2023, "PLUS", 4, 521], [2023, "PLUS", 5, 206], [2023, "PLUS", 6, 158], [2023, "PLUS", 7, 51], [2023, "PLUS", 8, 116], [2023, "PREFERENCIAL", 1, 10430], [2023, "PREFERENCIAL", 2, 4543], [2023, "PREFERENCIAL", 3, 1581], [2023, "PREFERENCIAL", 4, 710], [2023, "PREFERENCIAL", 5, 290], [2023, "PREFERENCIAL", 6, 197], [2023, "PREFERENCIAL", 7, 94], [2023, "PREFERENCIAL", 8, 145], [2024, "PERSONA CLUSTER 1", 1, 1802], [2024, "PERSONA CLUSTER 1", 2, 680], [2024, "PERSONA CLUSTER 1", 3, 186], [2024, "PERSONA CLUSTER 1", 4, 99], [2024, "PERSONA CLUSTER 1", 5, 41], [2024, "PERSONA CLUSTER 1", 6, 25], [2024, "PERSONA CLUSTER 1", 7, 7], [2024, "PERSONA CLUSTER 1", 8, 21], [2024, "PERSONA CLUSTER 2", 1, 1371], [2024, "PERSONA CLUSTER 2", 2, 488], [2024, "PERSONA CLUSTER 2", 3, 121], [2024, "PERSONA CLUSTER 2", 4, 53], [2024, "PERSONA CLUSTER 2", 5, 10], [2024, "PERSONA CLUSTER 2", 6, 19], [2024, "PERSONA CLUSTER 2", 7, 2], [2024, "PERSONA CLUSTER 2", 8, 11], [2024, "PERSONA CLUSTER 3", 1, 4259], [2024, "PERSONA CLUSTER 3", 2, 1629], [2024, "PERSONA CLUSTER 3", 3, 464], [2024, "PERSONA CLUSTER 3", 4, 187], [2024, "PERSONA CLUSTER 3", 5, 63], [2024, "PERSONA CLUSTER 3", 6, 52], [2024, "PERSONA CLUSTER 3", 7, 11], [2024, "PERSONA CLUSTER 3", 8, 27], [2024, "PLUS", 1, 1883], [2024, "PLUS", 2, 968], [2024, "PLUS", 3, 379], [2024, "PLUS", 4, 206], [2024, "PLUS", 5, 92], [2024, "PLUS", 6, 66], [2024, "PLUS", 7, 24], [2024, "PLUS", 8, 41], [2024, "PREFERENCIAL", 1, 4296], [2024, "PREFERENCIAL", 2, 1808], [2024, "PREFERENCIAL", 3, 603], [2024, "PREFERENCIAL", 4, 239], [2024, "PREFERENCIAL", 5, 100], [2024, "PREFERENCIAL", 6, 64], [2024, "PREFERENCIAL", 7, 26], [2024, "PREFERENCIAL", 8, 48]], "tarifas": [[2022, "PERSONA CLUSTER 1", "1041.6", 304], [2022, "PERSONA CLUSTER 1", "1062.47", 144], [2022, "PERSONA CLUSTER 1", "1072.91", 175], [2022, "PERSONA CLUSTER 1", "1083.35", 19], [2022, "PERSONA CLUSTER 1", "1104.22", 706], [2022, "PERSONA CLUSTER 1", "1333.31", 33], [2022, "PERSONA CLUSTER 1", "1388.8", 797], [2022, "PERSONA CLUSTER 1", "1562.4", 1053], [2022, "PERSONA CLUSTER 1", "Otras", 255], [2022, "PERSONA CLUSTER 2", "1041.6", 220], [2022, "PERSONA CLUSTER 2", "1062.47", 119], [2022, "PERSONA CLUSTER 2", "1072.91", 92], [2022, "PERSONA CLUSTER 2", "1083.35", 16], [2022, "PERSONA CLUSTER 2", "1104.22", 520], [2022, "PERSONA CLUSTER 2", "1333.31", 19], [2022, "PERSONA CLUSTER 2", "1388.8", 488], [2022, "PERSONA CLUSTER 2", "1562.4", 687], [2022, "PERSONA CLUSTER 2", "Otras", 163], [2022, "PERSONA CLUSTER 3", "1041.6", 779], [2022, "PERSONA CLUSTER 3", "1062.47", 385], [2022, "PERSONA CLUSTER 3", "1072.91", 404], [2022, "PERSONA CLUSTER 3", "1083.35", 44], [2022, "PERSONA CLUSTER 3", "1104.22", 1936], [2022, "PERSONA CLUSTER 3", "1333.31", 72], [2022, "PERSONA CLUSTER 3", "1388.8", 1297], [2022, "PERSONA CLUSTER 3", "1562.4", 1844], [2022, "PERSONA CLUSTER 3", "Otras", 495], [2022, "PLUS", "1041.6", 644], [2022, "PLUS", "1062.47", 319], [2022, "PLUS", "1072.91", 222], [2022, "PLUS", "1083.35", 28], [2022, "PLUS", "1104.22", 1183], [2022, "PLUS", "1333.31", 75], [2022, "PLUS", "1388.8", 824], [2022, "PLUS", "1562.4", 1245], [2022, "PLUS", "Otras", 567], [2022, "PREFERENCIAL", "1041.6", 951], [2022, "PREFERENCIAL", "1062.47", 412], [2022, "PREFERENCIAL", "1072.91", 526], [2022, "PREFERENCIAL", "1083.35", 56], [2022, "PREFERENCIAL", "1104.22", 2286], [2022, "PREFERENCIAL", "1333.31", 119], [2022, "PREFERENCIAL", "1388.8", 1411], [2022, "PREFERENCIAL", "1562.4", 2124], [2022, "PREFERENCIAL", "Otras", 773], [2023, "PERSONA CLUSTER 1", "1041.6", 596], [2023, "PERSONA CLUSTER 1", "1062.47", 291], [2023, "PERSONA CLUSTER 1", "1072.91", 401], [2023, "PERSONA CLUSTER 1", "1083.35", 58], [2023, "PERSONA CLUSTER 1", "1104.22", 1577], [2023, "PERSONA CLUSTER 1", "1333.31", 95], [2023, "PERSONA CLUSTER 1", "1388.8", 1604], [2023, "PERSONA CLUSTER 1", "1562.4", 2633], [2023, "PERSONA CLUSTER 1", "Otras", 551], [2023, "PERSONA CLUSTER 2", "1041.6", 600], [2023, "PERSONA CLUSTER 2", "1062.47", 251], [2023, "PERSONA CLUSTER 2", "1072.91", 364], [2023, "PERSONA CLUSTER 2", "1083.35", 34], [2023, "PERSONA CLUSTER 2", "1104.22", 1378], [2023, "PERSONA CLUSTER 2", "1333.31", 75], [2023, "PERSONA CLUSTER 2", "1388.8", 1383], [2023, "PERSONA CLUSTER 2", "1562.4", 1926], [2023, "PERSONA CLUSTER 2", "Otras", 468], [2023, "PERSONA CLUSTER 3", "1041.6", 1797], [2023, "PERSONA CLUSTER 3", "1062.47", 792], [2023, "PERSONA CLUSTER 3", "1072.91", 1211], [2023, "PERSONA CLUSTER 3", "1083.35", 125], [2023, "PERSONA CLUSTER 3", "1104.22", 4683], [2023, "PERSONA CLUSTER 3", "1333.31", 219], [2023, "PERSONA CLUSTER 3", "1388.8", 3211], [2023, "PERSONA CLUSTER 3", "1562.4", 5192], [2023, "PERSONA CLUSTER 3", "Otras", 1169], [2023, "PLUS", "1041.6", 896], [2023, "PLUS", "1062.47", 503], [2023, "PLUS", "1072.91", 455], [2023, "PLUS", "1083.35", 59], [2023, "PLUS", "1104.22", 1687], [2023, "PLUS", "1333.31", 162], [2023, "PLUS", "1388.8", 1395], [2023, "PLUS", "1562.4", 2328], [2023, "PLUS", "Otras", 1181], [2023, "PREFERENCIAL", "1041.6", 1905], [2023, "PREFERENCIAL", "1062.47", 791], [2023, "PREFERENCIAL", "1072.91", 1287], [2023, "PREFERENCIAL", "1083.35", 175], [2023, "PREFERENCIAL", "1104.22", 4529], [2023, "PREFERENCIAL", "1333.31", 256], [2023, "PREFERENCIAL", "1388.8", 2622], [2023, "PREFERENCIAL", "1562.4", 4745], [2023, "PREFERENCIAL", "Otras", 1680], [2024, "PERSONA CLUSTER 1", "1041.6", 215], [2024, "PERSONA CLUSTER 1", "1062.47", 84], [2024, "PERSONA CLUSTER 1", "1072.91", 103], [2024, "PERSONA CLUSTER 1", "1083.35", 14], [2024, "PERSONA CLUSTER 1", "1104.22", 542], [2024, "PERSONA CLUSTER 1", "1333.31", 45], [2024, "PERSONA CLUSTER 1", "1388.8", 580], [2024, "PERSONA CLUSTER 1", "1562.4", 1012], [2024, "PERSONA CLUSTER 1", "Otras", 266], [2024, "PERSONA CLUSTER 2", "1041.6", 160], [2024, "PERSONA CLUSTER 2", "1062.47", 62], [2024, "PERSONA CLUSTER 2", "1072.91", 90], [2024, "PERSONA CLUSTER 2", "1083.35", 9], [2024, "PERSONA CLUSTER 2", "1104.22", 417], [2024, "PERSONA CLUSTER 2", "1333.31", 30], [2024, "PERSONA CLUSTER 2", "1388.8", 516], [2024, "PERSONA CLUSTER 2", "1562.4", 654], [2024, "PERSONA CLUSTER 2", "Otras", 137], [2024, "PERSONA CLUSTER 3", "1041.6", 605], [2024, "PERSONA CLUSTER 3", "1062.47", 245], [2024, "PERSONA CLUSTER 3", "1072.91", 403], [2024, "PERSONA CLUSTER 3", "1083.35", 37], [2024, "PERSONA CLUSTER 3", "1104.22", 1680], [2024, "PERSONA CLUSTER 3", "1333.31", 93], [2024, "PERSONA CLUSTER 3", "1388.8", 1259], [2024, "PERSONA CLUSTER 3", "1562.4", 1830], [2024, "PERSONA CLUSTER 3", "Otras", 540], [2024, "PLUS", "1041.6", 344], [2024, "PLUS", "1062.47", 174], [2024, "PLUS", "1072.91", 183], [2024, "PLUS", "1083.35", 17], [2024, "PLUS", "1104.22", 727], [2024, "PLUS", "1333.31", 81], [2024, "PLUS", "1388.8", 590], [2024, "PLUS", "1562.4", 1001], [2024, "PLUS", "Otras", 542], [2024, "PREFERENCIAL", "1041.6", 719], [2024, "PREFERENCIAL", "1062.47", 304], [2024, "PREFERENCIAL", "1072.91", 450], [2024, "PREFERENCIAL", "1083.35", 59], [2024, "PREFERENCIAL", "1104.22", 1784], [2024, "PREFERENCIAL", "1333.31", 108], [2024, "PREFERENCIAL", "1388.8", 1101], [2024, "PREFERENCIAL", "1562.4", 1982], [2024, "PREFERENCIAL", "Otras", 677]], "pareto": [[1.0, 12.14], [2.0, 18.63], [3.0, 23.64], [4.0, 27.87], [5.0, 31.51], [6.0, 34.71], [7.0, 37.62], [8.0, 40.29], [9.0, 42.76], [10.0, 45.05], [11.0, 47.18], [12.0, 49.2], [13.0, 51.09], [14.0, 52.87], [15.0, 54.55], [16.0, 56.17], [17.0, 57.71], [18.0, 59.16], [19.0, 60.55], [20.0, 61.88], [21.0, 63.15], [22.0, 64.38], [23.0, 65.56], [24.0, 66.7], [25.0, 67.81], [26.0, 68.85], [27.0, 69.86], [28.0, 70.82], [29.0, 71.76], [30.0, 72.67], [31.0, 73.54], [32.0, 74.39], [33.0, 75.21], [34.0, 76.03], [35.0, 76.82], [36.0, 77.57], [37.0, 78.29], [38.0, 78.99], [39.0, 79.69], [40.0, 80.37], [41.0, 81.01], [42.0, 81.64], [43.0, 82.26], [44.0, 82.86], [45.0, 83.43], [46.0, 83.99], [47.0, 84.52], [48.0, 85.0], [49.0, 85.48], [50.0, 85.95], [51.0, 86.41], [52.0, 86.88], [53.0, 87.34], [54.0, 87.8], [55.0, 88.25], [56.0, 88.67], [57.0, 89.08], [58.0, 89.49], [59.0, 89.9], [60.0, 90.32], [61.0, 90.73], [62.0, 91.12], [63.0, 91.52], [64.0, 91.91], [65.0, 92.27], [66.0, 92.6], [67.0, 92.92], [68.0, 93.24], [69.0, 93.55], [70.0, 93.84], [71.0, 94.07], [72.0, 94.3], [73.0, 94.54], [74.0, 94.77], [75.0, 95.0], [76.0, 95.23], [77.0, 95.47], [78.0, 95.7], [79.0, 95.93], [80.0, 96.16], [81.0, 96.39], [82.0, 96.63], [83.0, 96.86], [84.0, 97.09], [85.0, 97.32], [86.0, 97.53], [87.0, 97.74], [88.0, 97.94], [89.0, 98.15], [90.0, 98.36], [91.0, 98.54], [92.0, 98.7], [93.0, 98.87], [94.0, 99.03], [95.0, 99.19], [96.0, 99.36], [97.0, 99.52], [98.0, 99.69], [99.0, 99.85], [100.0, 100.0]], "escenarios": [["A. Solo PLUS + PREFERENCIAL", 50.7, 115.8], ["B. Tope 1 entrada/mes para todos", 39.5, 90.2], ["C. RECOMENDADO: PLUS≤3 · PREF≤2 · C3≤1 si util>200k", 51.7, 118.1]], "costoTotal": 228526021.34, "entradasTotal": 187450, "utilidadTotal": 28280740318.36};
+const PERF = ['PLUS','PREFERENCIAL','PERSONA CLUSTER 3','PERSONA CLUSTER 2','PERSONA CLUSTER 1'];
+const PCOL = {'PLUS':'#2ecc8f','PREFERENCIAL':'#3d8bfd','PERSONA CLUSTER 3':'#f5a623','PERSONA CLUSTER 2':'#e8793a','PERSONA CLUSTER 1':'#ff5d6c'};
+const PLAB = {'PLUS':'PLUS','PREFERENCIAL':'PREFER.','PERSONA CLUSTER 3':'CLUSTER 3','PERSONA CLUSTER 2':'CLUSTER 2','PERSONA CLUSTER 1':'CLUSTER 1'};
+const MES = ['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmt = n => n>=1e9? (n/1e9).toFixed(2)+' MM' : n>=1e6? (n/1e6).toFixed(1)+' M' : n>=1e3? (n/1e3).toFixed(1)+' k' : n.toFixed(0);
+const fmtN = n => n.toLocaleString('es-DO');
+const tip = document.getElementById('tip');
+function showTip(e, html){ tip.innerHTML=html; tip.style.display='block'; tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY+10)+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+function filtered(){
+  const a = document.getElementById('fAno').value, p = document.getElementById('fPerfil').value;
+  return DATA.mensual.filter(r => (a==='all'||r[0]==+a) && (p==='all'||r[2]===p));
+}
+function svgEl(id){ const s=document.getElementById(id); s.innerHTML=''; const w=s.clientWidth||s.parentNode.clientWidth-32; s.setAttribute('viewBox',`0 0 ${w} ${s.getAttribute('height')}`); return {s,w,h:+s.getAttribute('height')}; }
+function add(s, tag, attrs, txt){ const el=document.createElementNS('http://www.w3.org/2000/svg',tag); for(const k in attrs)el.setAttribute(k,attrs[k]); if(txt!=null)el.textContent=txt; s.appendChild(el); return el; }
+
+function render(){
+  const a = document.getElementById('fAno').value, p = document.getElementById('fPerfil').value;
+  const rows = filtered();
+  // KPIs
+  const costo = rows.reduce((x,r)=>x+r[3],0), ent = rows.reduce((x,r)=>x+r[4],0), util = rows.reduce((x,r)=>x+r[5],0);
+  const cli = DATA.uniq[`${a==='all'?'all':a}|${p==='all'?'all':p}`]||0;
+  document.getElementById('kCosto').textContent = 'RD$ '+fmt(costo);
+  document.getElementById('kCostoDet').textContent = a==='all'?'ene 2022 – abr 2024':'año '+a+(a==='2024'?' (ene–abr)':'');
+  document.getElementById('kEnt').textContent = fmtN(ent);
+  document.getElementById('kCli').textContent = fmtN(cli);
+  document.getElementById('kCpe').textContent = 'RD$ '+(ent? (costo/ent).toFixed(0):'–');
+  document.getElementById('kUtil').textContent = 'RD$ '+fmt(util);
+  document.getElementById('kRatio').textContent = util? (costo/util*100).toFixed(2)+'%':'–';
+  drawLine(rows); drawPerfil(rows); drawDist(a,p); drawTarifas(a,p); drawPareto(); drawEsc();
+}
+
+function drawLine(rows){
+  const {s,w,h} = svgEl('chLine'); const M={l:44,r:10,t:14,b:26};
+  const byMes = {};
+  rows.forEach(r=>{ const k=r[0]+'-'+String(r[1]).padStart(2,'0'); byMes[k]=(byMes[k]||0)+r[3]; });
+  const keys = Object.keys(byMes).sort(); if(!keys.length) return;
+  const vals = keys.map(k=>byMes[k]/1e6); const mx = Math.max(...vals)*1.15;
+  const x = i => M.l+(w-M.l-M.r)*i/(keys.length-1||1), y = v => h-M.b-(h-M.t-M.b)*v/mx;
+  for(let g=0;g<=4;g++){ const v=mx*g/4; add(s,'line',{x1:M.l,x2:w-M.r,y1:y(v),y2:y(v),stroke:'#243356','stroke-width':1}); add(s,'text',{x:M.l-6,y:y(v)+4,fill:'#8fa0bf','font-size':10,'text-anchor':'end'},v.toFixed(1)); }
+  add(s,'path',{d:'M'+keys.map((k,i)=>`${x(i)},${y(vals[i])}`).join(' L'),fill:'none',stroke:'#3d8bfd','stroke-width':2.5});
+  add(s,'path',{d:'M'+keys.map((k,i)=>`${x(i)},${y(vals[i])}`).join(' L')+` L${x(keys.length-1)},${h-M.b} L${x(0)},${h-M.b} Z`,fill:'#3d8bfd18',stroke:'none'});
+  keys.forEach((k,i)=>{
+    const c = add(s,'circle',{cx:x(i),cy:y(vals[i]),r:3.5,fill:'#3d8bfd'});
+    c.addEventListener('mousemove',e=>showTip(e,`<b>${MES[+k.split('-')[1]]} ${k.split('-')[0]}</b><br>RD$ ${vals[i].toFixed(2)} M`));
+    c.addEventListener('mouseleave',hideTip);
+    if(i%3===0) add(s,'text',{x:x(i),y:h-8,fill:'#8fa0bf','font-size':9.5,'text-anchor':'middle'},MES[+k.split('-')[1]]+" '"+k.slice(2,4));
+  });
+}
+
+function drawPerfil(rows){
+  const {s,w,h} = svgEl('chPerfil'); const M={l:78,r:56,t:8,b:8};
+  const by = {}; rows.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3]);
+  const tot = Object.values(by).reduce((a,b)=>a+b,0)||1;
+  const items = PERF.filter(p=>by[p]).map(p=>[p,by[p]]);
+  const mx = Math.max(...items.map(i=>i[1]),1);
+  const bh = Math.min(30,(h-M.t-M.b)/items.length-8);
+  items.forEach(([p,v],i)=>{
+    const yy = M.t + i*(h-M.t-M.b)/items.length + ((h-M.t-M.b)/items.length-bh)/2;
+    add(s,'text',{x:M.l-6,y:yy+bh/2+4,fill:'#c9d5ea','font-size':11,'text-anchor':'end'},PLAB[p]);
+    const r = add(s,'rect',{x:M.l,y:yy,width:(w-M.l-M.r)*v/mx,height:bh,rx:5,fill:PCOL[p]});
+    r.addEventListener('mousemove',e=>showTip(e,`<b>${PLAB[p]}</b><br>RD$ ${fmt(v)} · ${(v/tot*100).toFixed(1)}%`));
+    r.addEventListener('mouseleave',hideTip);
+    add(s,'text',{x:M.l+(w-M.l-M.r)*v/mx+6,y:yy+bh/2+4,fill:'#8fa0bf','font-size':10.5},(v/tot*100).toFixed(0)+'%');
+  });
+}
+
+function drawDist(a,p){
+  const {s,w,h} = svgEl('chDist'); const M={l:36,r:8,t:12,b:24};
+  const by = {}; DATA.distrib.forEach(r=>{ if((a==='all'||r[0]==+a)&&(p==='all'||r[1]===p)) by[r[2]]=(by[r[2]]||0)+r[3]; });
+  const buckets=[1,2,3,4,5,6,7,8]; const vals=buckets.map(b=>by[b]||0); const tot=vals.reduce((x,y)=>x+y,0)||1; const mx=Math.max(...vals,1)*1.12;
+  const bw=(w-M.l-M.r)/buckets.length;
+  vals.forEach((v,i)=>{
+    const bh=(h-M.t-M.b)*v/mx, x=M.l+i*bw;
+    const r=add(s,'rect',{x:x+4,y:h-M.b-bh,width:bw-8,height:bh,rx:4,fill:'#3d8bfd'});
+    r.addEventListener('mousemove',e=>showTip(e,`<b>${i===7?'8 o más':buckets[i]} entrada(s)/mes</b><br>${fmtN(v)} registros · ${(v/tot*100).toFixed(1)}%`));
+    r.addEventListener('mouseleave',hideTip);
+    add(s,'text',{x:x+bw/2,y:h-8,fill:'#8fa0bf','font-size':10,'text-anchor':'middle'},i===7?'8+':buckets[i]);
+  });
+}
+
+function drawTarifas(a,p){
+  const {s,w,h} = svgEl('chTarifas'); const M={l:64,r:44,t:6,b:6};
+  const by = {}; DATA.tarifas.forEach(r=>{ if((a==='all'||r[0]==+a)&&(p==='all'||r[1]===p)) by[r[2]]=(by[r[2]]||0)+r[3]; });
+  const items = Object.entries(by).sort((x,y)=>y[1]-x[1]).slice(0,7);
+  const tot = Object.values(by).reduce((x,y)=>x+y,0)||1; const mx=Math.max(...items.map(i=>i[1]),1);
+  const bh=Math.min(20,(h-M.t-M.b)/items.length-6);
+  items.forEach(([t,v],i)=>{
+    const yy=M.t+i*(h-M.t-M.b)/items.length+((h-M.t-M.b)/items.length-bh)/2;
+    add(s,'text',{x:M.l-6,y:yy+bh/2+4,fill:'#c9d5ea','font-size':10.5,'text-anchor':'end'},t==='Otras'?'Otras':'$'+(+t).toLocaleString('es-DO'));
+    const r=add(s,'rect',{x:M.l,y:yy,width:(w-M.l-M.r)*v/mx,height:bh,rx:4,fill:t==='Otras'?'#57678c':'#f5a623'});
+    r.addEventListener('mousemove',e=>showTip(e,`<b>Tarifa ${t==='Otras'?'Otras':'RD$ '+t}</b><br>${fmtN(v)} registros · ${(v/tot*100).toFixed(1)}%`));
+    r.addEventListener('mouseleave',hideTip);
+    add(s,'text',{x:M.l+(w-M.l-M.r)*v/mx+5,y:yy+bh/2+4,fill:'#8fa0bf','font-size':10},(v/tot*100).toFixed(0)+'%');
+  });
+}
+
+function drawPareto(){
+  const {s,w,h} = svgEl('chPareto'); const M={l:36,r:10,t:10,b:26};
+  const x=v=>M.l+(w-M.l-M.r)*v/100, y=v=>h-M.b-(h-M.t-M.b)*v/100;
+  for(const g of [0,25,50,75,100]){ add(s,'line',{x1:M.l,x2:w-M.r,y1:y(g),y2:y(g),stroke:'#243356'}); add(s,'text',{x:M.l-5,y:y(g)+3,fill:'#8fa0bf','font-size':9,'text-anchor':'end'},g); }
+  add(s,'path',{d:'M'+DATA.pareto.map(pt=>`${x(pt[0])},${y(pt[1])}`).join(' L'),fill:'none',stroke:'#ff5d6c','stroke-width':2.5});
+  add(s,'line',{x1:x(10),x2:x(10),y1:y(0),y2:y(45),stroke:'#8fa0bf','stroke-dasharray':'4 3'});
+  add(s,'text',{x:x(11),y:y(47),fill:'#ffd166','font-size':10},'top 10% → 45% del costo');
+  [0,25,50,75,100].forEach(g=>add(s,'text',{x:x(g),y:h-8,fill:'#8fa0bf','font-size':9,'text-anchor':'middle'},g+'%'));
+}
+
+function drawEsc(){
+  const {s,w,h} = svgEl('chEsc'); const M={l:340,r:90,t:10,b:22};
+  const mx=70;
+  const x=v=>M.l+(w-M.l-M.r)*v/mx;
+  DATA.escenarios.forEach((e,i)=>{
+    const bh=28, yy=M.t+i*(h-M.t-M.b)/3+((h-M.t-M.b)/3-bh)/2;
+    const rec = e[0].includes('RECOMENDADO');
+    add(s,'text',{x:M.l-8,y:yy+bh/2+4,fill:rec?'#2ecc8f':'#c9d5ea','font-size':11.5,'text-anchor':'end','font-weight':rec?'700':'400'},e[0]);
+    const r=add(s,'rect',{x:M.l,y:yy,width:x(e[1])-M.l,height:bh,rx:6,fill:rec?'#2ecc8f':'#57678c'});
+    r.addEventListener('mousemove',ev=>showTip(ev,`<b>${e[0]}</b><br>Ahorro: ${e[1]}% · RD$ ${e[2]} M`));
+    r.addEventListener('mouseleave',hideTip);
+    add(s,'text',{x:x(e[1])+8,y:yy+bh/2+4,fill:rec?'#2ecc8f':'#8fa0bf','font-size':12,'font-weight':'700'},e[1]+'% · RD$'+e[2]+'M');
+  });
+  add(s,'line',{x1:x(50),x2:x(50),y1:M.t-4,y2:h-M.b+4,stroke:'#ff5d6c','stroke-width':2,'stroke-dasharray':'6 4'});
+  add(s,'text',{x:x(50),y:h-4,fill:'#ff5d6c','font-size':11,'text-anchor':'middle','font-weight':'700'},'META 50%');
+}
+
+document.getElementById('fAno').addEventListener('change',render);
+document.getElementById('fPerfil').addEventListener('change',render);
+window.addEventListener('resize',render);
+render();
+</script>
+</body>
+</html>
